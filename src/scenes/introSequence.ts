@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { ROSTER, SHARED_ANIMATION_PATHS } from '../config/roster.ts';
 import { getCharacterConfig } from '../data/characters.ts';
-import { disposeObject3DResources, type CharacterLoader } from '../entities/characterLoader.ts';
+import { type CharacterLoader } from '../entities/characterLoader.ts';
 import { upgradeCharacterMaterials } from '../entities/materialUpgrader.ts';
 import {
   buildCanonicalBoneMap,
@@ -96,7 +96,8 @@ export class IntroSequence {
     this.state.active = false;
     this.state.logoSlam = false;
     this.disposeShowcase();
-    void this.loader.releaseUnusedModels([]);
+    // Do NOT evict/dispose model cache here — goToTitle() runs immediately after stop()
+    // and will reuse any in-flight remy.glb / fighter downloads safely!
   }
 
   private disposeShowcase(): void {
@@ -106,7 +107,7 @@ export class IntroSequence {
     }
     if (this.showcaseModel) {
       this.group.remove(this.showcaseModel);
-      disposeObject3DResources(this.showcaseModel);
+      // Do NOT dispose shared BufferGeometries/Textures owned by SkeletonUtils.clone template
       this.showcaseModel = null;
     }
   }
@@ -119,7 +120,6 @@ export class IntroSequence {
     const cfg = ROSTER[idx];
     const asset = await this.loader.loadCharacter(getCharacterConfig(cfg.id));
     if (myToken !== this.token || !this.active) {
-      if (asset) disposeObject3DResources(asset.scene);
       return;
     }
 

@@ -225,6 +225,7 @@ export class CharacterLoader {
     if (buffer.byteLength < 64) {
       throw new Error(`Asset too small (${buffer.byteLength} bytes) at ${resolvedUrl}`);
     }
+    console.info(`[Asset Loaded] ${resolvedUrl} (${Math.round(buffer.byteLength / 1024)} KB)`);
     return { buffer, resolvedUrl };
   }
 
@@ -312,30 +313,29 @@ export class CharacterLoader {
   }
 
   /**
-   * Disposes cached raw models that are NOT used by either currently selected fighter,
-   * keeping GPU/RAM usage bounded to just the 2 active fighters.
+   * Evicts cached raw models NOT used by either currently selected fighter.
+   * Note: SkeletonUtils.clone() shares BufferGeometry and Texture references with the
+   * template scene, so we intentionally do NOT call .dispose() on the shared template
+   * here (which would destroy geometry/textures on active FighterViews or in-flight loads
+   * during Skip Intro on slower connections like Vercel).
    */
   async releaseUnusedModels(keepPaths: ReadonlyArray<string>): Promise<number> {
     const keepSet = new Set(keepPaths);
-    let disposedCount = 0;
+    let evictedCount = 0;
 
-    for (const [url, promise] of Array.from(this.modelCache.entries())) {
+    for (const url of Array.from(this.modelCache.keys())) {
       if (keepSet.has(url)) continue;
       this.modelCache.delete(url);
       this.availability.delete(url);
-      const entry = await promise;
-      if (entry) {
-        disposeObject3DResources(entry.scene);
-        disposedCount += 1;
-      }
+      evictedCount += 1;
     }
 
-    if (disposedCount > 0) {
+    if (evictedCount > 0) {
       console.info(
-        `[CharacterLoader] Disposed ${disposedCount} unused model(s). Active cache: ${this.modelCache.size}`,
+        `[CharacterLoader] Evicted ${evictedCount} unused model(s). Active cache: ${this.modelCache.size}`,
       );
     }
-    return disposedCount;
+    return evictedCount;
   }
 
   getCachedModelCount(): number {

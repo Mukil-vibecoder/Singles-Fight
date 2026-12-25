@@ -219,6 +219,9 @@ export class FighterView {
     this.isLoading = true;
     this.clearGlbModel();
     this.rebuildFallbackPalette();
+    // Hide fallback dummy while real GLB is actively downloading so slower connections
+    // (like Vercel) don't flash blocky dummies before the rigged model arrives!
+    this.fallbackGroup.visible = false;
 
     const cfg = this.fighter.character;
     const asset: LoadedCharacterAsset | null = await loader.loadCharacter(cfg);

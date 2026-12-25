@@ -3,7 +3,6 @@ import { ROSTER, SHARED_ANIMATION_PATHS } from '../config/roster.ts';
 import { getCharacterConfig } from '../data/characters.ts';
 import {
   CharacterLoader,
-  disposeObject3DResources,
 } from '../entities/characterLoader.ts';
 import {
   upgradeCharacterMaterials,
@@ -252,7 +251,6 @@ export class ShopPreview {
     const cfg = getCharacterConfig(characterId);
     const asset = await this.loader.loadCharacter(cfg);
     if (token !== this.loadToken || !this.active) {
-      if (asset) disposeObject3DResources(asset.scene);
       return;
     }
 
@@ -380,7 +378,7 @@ export class ShopPreview {
     this.activeMoveAction = null;
     if (this.currentModel) {
       this.turntable.remove(this.currentModel);
-      disposeObject3DResources(this.currentModel);
+      // Do NOT dispose shared BufferGeometries/Textures owned by SkeletonUtils.clone template
       this.currentModel = null;
     }
     this.matRecords = [];
